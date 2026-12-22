@@ -4,6 +4,7 @@ import unittest
 
 from inference_lab.diffusion_llm import simulate_autoregressive, simulate_masked_diffusion
 from inference_lab.kv_cache import KVEntry, evict_sink_plus_heavy_hitter, evict_sliding_window
+from inference_lab.ncm import simulate_ncm_coarse_to_fine
 from inference_lab.prefill import benchmark_prefill
 
 
@@ -25,6 +26,15 @@ class TestInferenceLab(unittest.TestCase):
         self.assertEqual(ar.forward_steps, 24)
         self.assertEqual(dllm.forward_steps, 4)
         self.assertGreater(dllm.tokens_per_step, ar.tokens_per_step)
+
+    def test_ncm_coarse_to_fine_scales_with_levels_not_length(self) -> None:
+        short = simulate_ncm_coarse_to_fine([f"t{i}" for i in range(16)], levels=4)
+        long = simulate_ncm_coarse_to_fine([f"t{i}" for i in range(64)], levels=4)
+        self.assertTrue(short.recovered_exact)
+        self.assertTrue(long.recovered_exact)
+        self.assertEqual(short.forward_steps, 4)
+        self.assertEqual(long.forward_steps, 4)
+        self.assertEqual(long.tokens_per_step, 16.0)
 
     def test_sink_heavy_hitter_retains_sinks_and_salient_tokens(self) -> None:
         entries = [
