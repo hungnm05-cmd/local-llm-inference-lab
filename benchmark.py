@@ -2,6 +2,7 @@
 
 from inference_lab.diffusion_llm import simulate_autoregressive, simulate_masked_diffusion
 from inference_lab.kv_cache import KVEntry, evict_sink_plus_heavy_hitter, evict_sliding_window
+from inference_lab.ncm import simulate_ncm_coarse_to_fine
 from inference_lab.prefill import benchmark_prefill
 
 
@@ -13,12 +14,14 @@ def main() -> None:
             f"est_TTFT={m.est_prefill_ms} ms, KV={m.kv_cache_mb} MiB"
         )
 
-    print("\n## 2. Autoregressive vs Masked Diffusion Decoding (L=32 tokens)")
+    print("\n## 2. Autoregressive vs Masked Diffusion vs Stanford NCM (L=32 tokens)")
     tokens = [f"tok_{i}" for i in range(32)]
     ar = simulate_autoregressive(tokens)
     dllm = simulate_masked_diffusion(tokens, refinement_steps=6)
+    ncm = simulate_ncm_coarse_to_fine(tokens, levels=4)
     print(f"- **AR**:   steps={ar.forward_steps}, tokens/step={ar.tokens_per_step}, exact={ar.recovered_exact}")
     print(f"- **dLLM**: steps={dllm.forward_steps}, tokens/step={dllm.tokens_per_step}, exact={dllm.recovered_exact}")
+    print(f"- **NCM**:  steps={ncm.forward_steps}, tokens/step={ncm.tokens_per_step}, exact={ncm.recovered_exact}")
 
     print("\n## 3. KV-Cache Eviction Under Local Memory Budget (16 tokens -> budget=8)")
     entries = [KVEntry(pos=i, token=f"t{i}", attention_score=(0.95 if i in (0, 1, 5, 14) else 0.1)) for i in range(16)]
