@@ -12,9 +12,10 @@ This repository models and tests key research directions for **faster, lower-mem
 - **Prefix / Radix KV Caching:** Reuses already-computed K/V tensors for shared system prompts and prior turns, reducing prefill compute from $O(N_{\text{total}})$ to $O(N_{\text{new}})$.
 - **Context / Memory Compression (NCM / Pruning):** Compresses historical turns before prefill to shrink both TTFT and peak KV-cache VRAM.
 
-### 2. Masked Diffusion LLMs vs Autoregressive Decoding (`inference_lab/diffusion_llm.py`)
-- **Autoregressive (AR):** Generates 1 token per forward pass ($L$ steps for $L$ tokens).
-- **Masked Diffusion LLMs (dLLMs):** Iterative parallel denoising unmasks multiple high-confidence tokens per step ($T \ll L$ steps), trading compute-per-step for dramatically fewer sequential memory-bound steps.
+### 2. Masked Diffusion LLMs vs Autoregressive vs Stanford NCM (`inference_lab/diffusion_llm.py`, `inference_lab/ncm.py`)
+- **Autoregressive (AR):** Generates 1 token per forward pass ($L$ steps for $L$ tokens), hitting the VRAM memory-bandwidth wall during decode.
+- **Masked Diffusion LLMs (dLLMs):** Iterative parallel denoising unmasks multiple high-confidence tokens per step ($T \ll L$ steps).
+- **Stanford Next-Concept Modeling (NCM, arXiv:2610.14162):** Uses a multiscale residual VQ-VAE to encode text into coarse-to-fine discrete concept levels and predicts an entire level in parallel per step — decoupling step count from sequence length (reported 10–31× faster than diffusion baselines in the paper).
 
 ### 3. KV-Cache Eviction Under Local VRAM Budgets (`inference_lab/kv_cache.py`)
 - **Sliding Window:** Drops oldest tokens, often breaking attention sinks (`pos 0..1`).
